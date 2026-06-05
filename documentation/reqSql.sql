@@ -1,0 +1,239 @@
+-- =============================================
+-- FICHIER SQL : Création de la base de données pour la gestion des évaluations
+-- Description : Schéma relationnel avec isolation par utilisateur, gestion des connexions, des erreurs applicatives, et des types d'erreurs.
+-- =============================================
+
+-- 1. Tables partagées (non liées à un utilisateur spécifique)
+-- =============================================
+
+-- Table Annee_Scolaire
+CREATE TABLE IF NOT EXISTS Annee_Scolaire (
+    ANS_ID INT PRIMARY KEY AUTO_INCREMENT,
+    ANS_Nom VARCHAR(50) NOT NULL,
+    ANS_Date_Debut DATE NOT NULL,
+    ANS_Date_Fin DATE NOT NULL
+);
+
+-- Table Matiere
+CREATE TABLE IF NOT EXISTS Matiere (
+    MAT_ID INT PRIMARY KEY AUTO_INCREMENT,
+    MAT_Nom VARCHAR(50) NOT NULL,
+    MAT_Description TEXT
+);
+
+-- Table Type_Fichier
+CREATE TABLE IF NOT EXISTS Type_Fichier (
+    TFI_ID INT PRIMARY KEY AUTO_INCREMENT,
+    TFI_Nom VARCHAR(50) NOT NULL,
+    TFI_Description TEXT
+);
+
+-- Table Type_Erreur
+CREATE TABLE IF NOT EXISTS Type_Erreur (
+    TEE_ID INT PRIMARY KEY AUTO_INCREMENT,
+    TEE_Code VARCHAR(20) NOT NULL UNIQUE,
+    TEE_Nom VARCHAR(100) NOT NULL,
+    TEE_Description TEXT
+);
+
+-- 2. Tables liées à un utilisateur
+-- =============================================
+
+-- Table Utilisateur
+CREATE TABLE IF NOT EXISTS Utilisateur (
+    UTI_ID INT PRIMARY KEY AUTO_INCREMENT,
+    UTI_Nom VARCHAR(50) NOT NULL,
+    UTI_Prenom VARCHAR(50) NOT NULL,
+    UTI_Email VARCHAR(100) NOT NULL UNIQUE,
+    UTI_MotDePasse VARCHAR(255) NOT NULL,
+    UTI_Role VARCHAR(50) NOT NULL
+);
+
+-- Table Theme
+CREATE TABLE IF NOT EXISTS Theme (
+    THE_ID INT PRIMARY KEY AUTO_INCREMENT,
+    THE_Nom VARCHAR(100) NOT NULL,
+    THE_Description TEXT,
+    THE_UTI_ID INT NOT NULL,
+    FOREIGN KEY (THE_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Capacite
+CREATE TABLE IF NOT EXISTS Capacite (
+    CAP_ID INT PRIMARY KEY AUTO_INCREMENT,
+    CAP_Nom VARCHAR(100) NOT NULL,
+    CAP_Description TEXT,
+    CAP_UTI_ID INT NOT NULL,
+    FOREIGN KEY (CAP_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Finalite
+CREATE TABLE IF NOT EXISTS Finalite (
+    FIN_ID INT PRIMARY KEY AUTO_INCREMENT,
+    FIN_Nom VARCHAR(50) NOT NULL,
+    FIN_Description TEXT,
+    FIN_UTI_ID INT NOT NULL,
+    FOREIGN KEY (FIN_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Classe
+CREATE TABLE IF NOT EXISTS Classe (
+    CLA_ID INT PRIMARY KEY AUTO_INCREMENT,
+    CLA_Nom VARCHAR(50) NOT NULL,
+    CLA_Niveau VARCHAR(50),
+    CLA_UTI_ID INT NOT NULL,
+    FOREIGN KEY (CLA_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Sequence
+CREATE TABLE IF NOT EXISTS Sequence (
+    SEQ_ID INT PRIMARY KEY AUTO_INCREMENT,
+    SEQ_CAP_ID INT NOT NULL,
+    SEQ_Nom VARCHAR(100) NOT NULL,
+    SEQ_Description TEXT,
+    SEQ_Date_Debut DATE,
+    SEQ_Date_Fin DATE,
+    SEQ_UTI_ID INT NOT NULL,
+    FOREIGN KEY (SEQ_CAP_ID) REFERENCES Capacite(CAP_ID) ON DELETE CASCADE,
+    FOREIGN KEY (SEQ_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Seance
+CREATE TABLE IF NOT EXISTS Seance (
+    SEA_ID INT PRIMARY KEY AUTO_INCREMENT,
+    SEA_SEQ_ID INT NOT NULL,
+    SEA_ANS_ID INT NOT NULL,
+    SEA_Nom VARCHAR(100) NOT NULL,
+    SEA_Description TEXT,
+    SEA_Date DATE NOT NULL,
+    SEA_Duree INT,
+    SEA_UTI_ID INT NOT NULL,
+    FOREIGN KEY (SEA_SEQ_ID) REFERENCES Sequence(SEQ_ID) ON DELETE CASCADE,
+    FOREIGN KEY (SEA_ANS_ID) REFERENCES Annee_Scolaire(ANS_ID) ON DELETE CASCADE,
+    FOREIGN KEY (SEA_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Evaluation
+CREATE TABLE IF NOT EXISTS Evaluation (
+    EVA_ID INT PRIMARY KEY AUTO_INCREMENT,
+    EVA_Nom VARCHAR(50) NOT NULL,
+    EVA_Date DATE,
+    EVA_Description TEXT,
+    EVA_UTI_ID INT NOT NULL,
+    FOREIGN KEY (EVA_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Question
+CREATE TABLE IF NOT EXISTS Question (
+    QUE_ID INT PRIMARY KEY AUTO_INCREMENT,
+    QUE_EVA_ID INT NOT NULL,
+    QUE_Texte TEXT NOT NULL,
+    QUE_Coefficient DECIMAL(3,1) NOT NULL,
+    QUE_Note_Max DECIMAL(5,2) NOT NULL,
+    QUE_UTI_ID INT NOT NULL,
+    FOREIGN KEY (QUE_EVA_ID) REFERENCES Evaluation(EVA_ID) ON DELETE CASCADE,
+    FOREIGN KEY (QUE_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- 3. Tables de liaison
+-- =============================================
+
+-- Table Eleve
+CREATE TABLE IF NOT EXISTS Eleve (
+    ELE_ID INT PRIMARY KEY AUTO_INCREMENT,
+    ELE_Nom VARCHAR(50) NOT NULL,
+    ELE_Prenom VARCHAR(50) NOT NULL,
+    ELE_CLA_ID INT NOT NULL,
+    ELE_ANS_ID INT NOT NULL,
+    FOREIGN KEY (ELE_CLA_ID) REFERENCES Classe(CLA_ID) ON DELETE CASCADE,
+    FOREIGN KEY (ELE_ANS_ID) REFERENCES Annee_Scolaire(ANS_ID) ON DELETE CASCADE
+);
+
+-- Table Capacite_Theme
+CREATE TABLE IF NOT EXISTS Capacite_Theme (
+    CAT_CAP_ID INT NOT NULL,
+    CAT_THE_ID INT NOT NULL,
+    PRIMARY KEY (CAT_CAP_ID, CAT_THE_ID),
+    FOREIGN KEY (CAT_CAP_ID) REFERENCES Capacite(CAP_ID) ON DELETE CASCADE,
+    FOREIGN KEY (CAT_THE_ID) REFERENCES Theme(THE_ID) ON DELETE CASCADE
+);
+
+-- Table Capacite_Finalite
+CREATE TABLE IF NOT EXISTS Capacite_Finalite (
+    CAF_CAP_ID INT NOT NULL,
+    CAF_FIN_ID INT NOT NULL,
+    PRIMARY KEY (CAF_CAP_ID, CAF_FIN_ID),
+    FOREIGN KEY (CAF_CAP_ID) REFERENCES Capacite(CAP_ID) ON DELETE CASCADE,
+    FOREIGN KEY (CAF_FIN_ID) REFERENCES Finalite(FIN_ID) ON DELETE CASCADE
+);
+
+-- Table Question_Capacite
+CREATE TABLE IF NOT EXISTS Question_Capacite (
+    QUC_QUE_ID INT NOT NULL,
+    QUC_CAP_ID INT NOT NULL,
+    QUC_Poids DECIMAL(3,2) DEFAULT 1.0,
+    PRIMARY KEY (QUC_QUE_ID, QUC_CAP_ID),
+    FOREIGN KEY (QUC_QUE_ID) REFERENCES Question(QUE_ID) ON DELETE CASCADE,
+    FOREIGN KEY (QUC_CAP_ID) REFERENCES Capacite(CAP_ID) ON DELETE CASCADE
+);
+
+-- Table Utilisateur_Matiere
+CREATE TABLE IF NOT EXISTS Utilisateur_Matiere (
+    UMA_UTI_ID INT NOT NULL,
+    UMA_MAT_ID INT NOT NULL,
+    PRIMARY KEY (UMA_UTI_ID, UMA_MAT_ID),
+    FOREIGN KEY (UMA_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE,
+    FOREIGN KEY (UMA_MAT_ID) REFERENCES Matiere(MAT_ID) ON DELETE CASCADE
+);
+
+-- Table Note
+CREATE TABLE IF NOT EXISTS Note (
+    NOT_ELE_ID INT NOT NULL,
+    NOT_QUE_ID INT NOT NULL,
+    NOT_Note DECIMAL(5,2),
+    NOT_Commentaire TEXT,
+    PRIMARY KEY (NOT_ELE_ID, NOT_QUE_ID),
+    FOREIGN KEY (NOT_ELE_ID) REFERENCES Eleve(ELE_ID) ON DELETE CASCADE,
+    FOREIGN KEY (NOT_QUE_ID) REFERENCES Question(QUE_ID) ON DELETE CASCADE
+);
+
+-- Table Fichier_Evaluation
+CREATE TABLE IF NOT EXISTS Fichier_Evaluation (
+    FIE_ID INT PRIMARY KEY AUTO_INCREMENT,
+    FIE_EVA_ID INT NOT NULL,
+    FIE_TFI_ID INT NOT NULL,
+    FIE_Nom_Fichier VARCHAR(100) NOT NULL,
+    FIE_Chemin VARCHAR(255) NOT NULL,
+    FIE_Date_Ajout DATE,
+    FOREIGN KEY (FIE_EVA_ID) REFERENCES Evaluation(EVA_ID) ON DELETE CASCADE,
+    FOREIGN KEY (FIE_TFI_ID) REFERENCES Type_Fichier(TFI_ID) ON DELETE CASCADE
+);
+
+-- 4. Tables de gestion des logs et erreurs
+-- =============================================
+
+-- Table Log_Connexion
+CREATE TABLE IF NOT EXISTS Log_Connexion (
+    LOC_ID INT PRIMARY KEY AUTO_INCREMENT,
+    LOC_UTI_ID INT NOT NULL,
+    LOC_Type ENUM('Connexion', 'Déconnexion') NOT NULL,
+    LOC_Date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    LOC_IP_Adresse VARCHAR(45),
+    LOC_Statut ENUM('Succès', 'Échec - Mot de passe incorrect', 'Échec - Compte inactif', 'Échec - Autre') NOT NULL,
+    FOREIGN KEY (LOC_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE CASCADE
+);
+
+-- Table Erreur_Applicative
+CREATE TABLE IF NOT EXISTS Erreur_Applicative (
+    ERR_ID INT PRIMARY KEY AUTO_INCREMENT,
+    ERR_UTI_ID INT,
+    ERR_TEE_ID INT,
+    ERR_Date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ERR_Message VARCHAR(255) NOT NULL,
+    ERR_StackTrace TEXT,
+    ERR_Niveau ENUM('INFO', 'WARNING', 'ERROR', 'CRITICAL') NOT NULL,
+    ERR_Contexte VARCHAR(100),
+    FOREIGN KEY (ERR_UTI_ID) REFERENCES Utilisateur(UTI_ID) ON DELETE SET NULL,
+    FOREIGN KEY (ERR_TEE_ID) REFERENCES Type_Erreur(TEE_ID) ON DELETE SET NULL
+);
+
